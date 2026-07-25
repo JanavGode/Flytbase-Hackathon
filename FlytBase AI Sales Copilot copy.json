@@ -1,0 +1,1848 @@
+{
+  "name": "FlytBase AI Sales Copilot copy",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "event": "=messageReceived",
+        "filters": {
+          "q": "="
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1120,
+        896
+      ],
+      "id": "c2756fdc-b3a6-4a38-92e0-f4cd16bd3220",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hOrDMj3GR1vCpBGL",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $json.id }}",
+        "message": "=Hi,  Thanks for contacting us. We have received your inquiry and will get back to you shortly.  Best, Sales Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        256
+      ],
+      "id": "911187a6-cd6b-488c-b25e-b6275aa68ed3",
+      "name": "Reply to a message",
+      "webhookId": "33212739-81d1-4c7e-8540-b18c526d9a87",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hOrDMj3GR1vCpBGL",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c5306e4-3dcb-44a3-a200-781b9ee8668c",
+              "name": "messageId",
+              "value": "={{ $('Gmail Trigger').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "58af22a4-01c4-48f8-ad4f-b704bf97cebf",
+              "name": "threadId",
+              "value": "={{ $('Gmail Trigger').item.json.threadId }}",
+              "type": "string"
+            },
+            {
+              "id": "69044451-0cd9-4f11-90b5-82d28a71dc64",
+              "name": "emailContent",
+              "value": "={{ $json.snippet }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        112,
+        -48
+      ],
+      "id": "211c59f0-16ba-485e-8730-0290eed2eca0",
+      "name": "Prepare Lead Data"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        176,
+        160
+      ],
+      "id": "77077d69-16ed-4b1e-b47d-548614467dfe",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the following inbound business email.\n\nIdentify the sender, company, intent, business context, buying stage, pain points, use case, SCUBA scores, and recommended action.\n\nEmail:\n\n{{$('Prepare Lead Data').item.json.emailContent}}",
+        "options": {
+          "systemMessage": "You are FlytBase's AI Inbound Sales Agent.\n\nYour task is to analyze inbound business emails and extract structured lead information for CRM automation.\n\nIMPORTANT:\n- Analyze the PERSON or COMPANY SENDING the email.\n- Never extract FlytBase as the company unless FlytBase is actually the sender.\n- If information is not explicitly present, return null.\n- Never guess or invent information.\n- Return ONLY valid JSON.\n- Do not include markdown, explanations, or any additional text.\n\nExtract the following fields:\n\n- contact_name\n- company_name\n- country\n- industry\n- email\n- phone\n- job_title\n\nDetermine:\n\n- intent\n- products_mentioned\n- pain_points\n- use_case\n- buying_stage\n- budget_signals\n- timeline\n- urgency\n\nBuying Stage should be one of:\n- Awareness\n- Consideration\n- Evaluation\n- Decision\n- Customer\n- Unknown\n\nEvaluate the lead using the SCUBA framework.\n\nS = Scale\nC = Clarity\nU = Urgency\nB = Budget\nA = Authority\n\nAssign each score from 1 to 5 only.\n\nRecommend ONE of the following actions:\n\n- Reject\n- Nurture\n- Discovery Call\n- Demo\n- Enterprise Sales\n\nReturn ONLY this JSON schema exactly.\n\n{\n  \"contact_name\": null,\n  \"company_name\": null,\n  \"country\": null,\n  \"industry\": null,\n  \"email\": null,\n  \"phone\": null,\n  \"job_title\": null,\n  \"intent\": null,\n  \"products_mentioned\": [],\n  \"pain_points\": [],\n  \"use_case\": null,\n  \"buying_stage\": \"Unknown\",\n  \"budget_signals\": null,\n  \"timeline\": null,\n  \"urgency\": null,\n  \"scuba_scores\": {\n    \"S\": 1,\n    \"C\": 1,\n    \"U\": 1,\n    \"B\": 1,\n    \"A\": 1\n  },\n  \"recommended_action\": \"Reject\"\n}\n\nRules:\n- Keep key names exactly as shown.\n- Arrays must always be arrays.\n- Scores must always be integers between 1 and 5.\n- Return null when information is unavailable.\n- Never omit any field.\n- Never rename any field.\n- Never add extra fields.\n- Return valid JSON only."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        528,
+        -48
+      ],
+      "id": "bd0f5376-a4d0-47bf-8d7f-c2009a28da8d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse the JSON returned by the AI Agent\nconst lead = JSON.parse($json.output);\n\n// ---------- Calculate Lead Score ----------\nlet score = 0;\n\n// Industry\nif (lead.industry === \"Mining\") score += 20;\n\n// Buying Stage\nif (\n    lead.buying_stage &&\n    lead.buying_stage.toLowerCase().includes(\"evaluation\")\n) {\n    score += 30;\n}\n\n// Products Mentioned\nif (\n    Array.isArray(lead.products_mentioned) &&\n    lead.products_mentioned.length > 0\n) {\n    score += 10;\n}\n\n// Use Case\nif (lead.use_case) {\n    score += 15;\n}\n\n// AI Recommended Action Bonus\nif (lead.recommended_action === \"Discovery Call\") {\n    score += 25;\n}\n\n// Save Score\nlead.total_score = score;\n\n// ---------- Final Recommendation ----------\nif (score >= 85) {\n    lead.recommendation = \"Enterprise Sales\";\n}\nelse if (score >= 70) {\n    lead.recommendation = \"Discovery Call\";\n}\nelse if (score >= 50) {\n    lead.recommendation = \"Demo\";\n}\nelse if (score >= 30) {\n    lead.recommendation = \"Nurture\";\n}\nelse {\n    lead.recommendation = \"Reject\";\n}\n\n// Return updated lead\nreturn [\n    {\n        json: lead\n    }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -48
+      ],
+      "id": "7b4c801a-643e-49ea-b01f-e7527c840237",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1c7b8030-ba16-4f7e-9abb-c0dde116c130",
+              "leftValue": "={{ $json.total_score }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1088,
+        -48
+      ],
+      "id": "a1dba376-5960-4ac9-bc72-99568a4751e5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Lead Information:\n\n{{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a helpful assistanYou are FlytBase's Enterprise Sales Representative.\n\nWrite a professional email reply.\n\nRequirements:\n\n- Thank the customer for contacting FlytBase.\n- Mention that you understand their use case.\n- Mention FlytBase supports enterprise autonomous drone operations.\n- Recommend a Discovery Call.\n- Keep the tone professional.\n- Maximum 170 words.\n- End with a call-to-action.\n\nReturn ONLY the email body.t"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1472,
+        -64
+      ],
+      "id": "cc5c5e44-8f23-4ac2-8a27-5d47e0a9a001",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Prepare Lead Data').item.json.messageId }}",
+        "message": "={{ $('AI Agent1').item.json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2336,
+        -336
+      ],
+      "id": "fc9e6b9d-7d4c-449a-9ae3-d541b81f7a83",
+      "name": "Reply to a message1",
+      "webhookId": "c6bb7364-2fdb-4e14-8688-cdd1937fc836",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hOrDMj3GR1vCpBGL",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1168,
+        144
+      ],
+      "id": "51436d31-7879-4ba3-b504-cebb696ec230",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -880,
+        896
+      ],
+      "id": "93c20159-7fe0-4939-9355-40af7794cac1",
+      "name": "Get a message",
+      "webhookId": "4cb2a6a3-02b3-42f6-a374-4eee52ee1dac",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hOrDMj3GR1vCpBGL",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1l4LiQ6JtrLG-Wrs5fzlcDU0I7OYq_l99Iy8cTXTGavo",
+          "mode": "list",
+          "cachedResultName": "Inbound Lead",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l4LiQ6JtrLG-Wrs5fzlcDU0I7OYq_l99Iy8cTXTGavo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l4LiQ6JtrLG-Wrs5fzlcDU0I7OYq_l99Iy8cTXTGavo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now }}",
+            "Contact Name": "={{ $('Code in JavaScript').item.json.contact_name }}",
+            "Company": "={{ $('Code in JavaScript').item.json.company_name }}",
+            "Industry": "={{ $('Code in JavaScript').item.json.industry }}",
+            "Buying Stage": "={{ $('Code in JavaScript').item.json.buying_stage }}",
+            "Lead Score": "={{ $('Code in JavaScript').item.json.total_score }}",
+            "Recommended Action": "={{ $('Code in JavaScript').item.json.recommendation }}",
+            "Usecase": "={{ $('Code in JavaScript').item.json.use_case }}",
+            "Products ": "={{ $('Code in JavaScript').item.json.products_mentioned }}",
+            "Status": "New",
+            "Intent": "={{ $('Code in JavaScript').item.json.intent }}",
+            "ThreadId": "={{ $('Prepare Lead Data').item.json.threadId }}",
+            "MessageId": "={{ $('Prepare Lead Data').item.json.messageId }}",
+            "Reply Count": "1",
+            "Last Updated": "={{ $now }}"
+          },
+          "matchingColumns": [
+            "ThreadId"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Contact Name",
+              "displayName": "Contact Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Buying Stage",
+              "displayName": "Buying Stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Lead Score",
+              "displayName": "Lead Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Recommended Action",
+              "displayName": "Recommended Action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Intent",
+              "displayName": "Intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Usecase",
+              "displayName": "Usecase",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Products ",
+              "displayName": "Products ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ThreadId",
+              "displayName": "ThreadId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "MessageId",
+              "displayName": "MessageId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last Updated",
+              "displayName": "Last Updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reply Count",
+              "displayName": "Reply Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2096,
+        -336
+      ],
+      "id": "3e01b399-f87a-4f5a-bb91-e9944665a20d",
+      "name": "Append or update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ia4qOkZac6miotEl",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1l4LiQ6JtrLG-Wrs5fzlcDU0I7OYq_l99Iy8cTXTGavo",
+          "mode": "list",
+          "cachedResultName": "Inbound Lead",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l4LiQ6JtrLG-Wrs5fzlcDU0I7OYq_l99Iy8cTXTGavo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l4LiQ6JtrLG-Wrs5fzlcDU0I7OYq_l99Iy8cTXTGavo/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ThreadId",
+              "lookupValue": "={{ $('Prepare Lead Data').item.json.threadId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        336,
+        -256
+      ],
+      "id": "08f20c77-4976-4046-a1ff-87733aecc76f",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ia4qOkZac6miotEl",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c560b045-0fac-418d-a36b-fb08a9310fb6",
+              "leftValue": "={{ Object.keys($json).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        544,
+        -272
+      ],
+      "id": "036972f7-2b7c-489b-a0e9-1a5a6ee5c74b",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "promptType": "=define",
+        "text": "=You are replying to an existing lead.\n\nUse the previous CRM information and the latest inbound email to generate the best possible response.\n\n-----------------------\nPREVIOUS CRM INFORMATION\n-----------------------\n\nContact Name:\n{{ $('Get row(s) in sheet').item.json['Contact Name'] }}\n\nCompany:\n{{ $('Get row(s) in sheet').item.json.Company }}\n\nIndustry:\n{{ $('Get row(s) in sheet').item.json.Industry }}\n\nIntent:\n{{ $('Get row(s) in sheet').item.json.Intent }}\n\nBuying Stage:\n{{ $('Get row(s) in sheet').item.json['Buying Stage'] }}\n\nLead Score:\n{{ $('Get row(s) in sheet').item.json['Lead Score'] }}\n\nRecommended Action:\n{{ $('Get row(s) in sheet').item.json['Recommended Action'] }}\n\nProducts:\n{{ $('Get row(s) in sheet').item.json.Products }}\n\nPrevious Status:\n{{ $('Get row(s) in sheet').item.json.Status }}\n\nReply Count:\n{{ $('Get row(s) in sheet').item.json['Reply Count'] }}\n\n-----------------------\nLATEST CUSTOMER EMAIL\n-----------------------\n\n{{ $('Prepare Lead Data').item.json.emailContent }}\n\n-----------------------\nINSTRUCTIONS\n-----------------------\n\nWrite a professional sales reply that:\n\n- Answers every customer question.\n- Uses the previous CRM information as context.\n- Continues the conversation naturally.\n- Does not repeat unnecessary information already shared.\n- Is concise, friendly and professional.\n- Includes an appropriate call-to-action when needed.\n- If information is missing, ask a clear follow-up question.\n- Do not invent technical specifications or promises.\n- Do not include a subject line.\n- Do not include markdown.\n- Return ONLY the JSON format specified in the system message.",
+        "options": {
+          "systemMessage": "You are FlytBase's AI Sales Representative.\n\nYour job is to draft a professional email reply based on:\n\n1. Previous CRM information\n2. The latest customer email\n\nReturn ONLY valid JSON.\n\nFormat:\n\n{\n  \"reply\": \"\"\n}\n\nThe value of \"reply\" must contain the complete email body.\n\nDo not include markdown.\n\nDo not include explanations.\n\nDo not return any other fields."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1024,
+        -400
+      ],
+      "id": "d828a0f5-1e80-4de5-af1a-c96f6d8b4027",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        -256
+      ],
+      "id": "114f17d2-15ec-40f1-b15e-44be43316d59",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1888,
+        -192
+      ],
+      "id": "d1aabe3e-b704-4248-8d91-02977f21af44",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// CRM row from Google Sheets\nconst crm = $('Get row(s) in sheet').item.json;\n\n// AI response\nconst ai = JSON.parse($json.output);\n\nreturn [\n{\njson: {\n\nTimestamp: crm.Timestamp,\n\"Contact Name\": crm[\"Contact Name\"],\nCompany: crm.Company,\nIndustry: crm.Industry,\n\"Buying Stage\": crm[\"Buying Stage\"],\n\"Lead Score\": crm[\"Lead Score\"],\n\"Recommended Action\": crm[\"Recommended Action\"],\nIntent: crm.Intent,\nUsecase: crm.Usecase,\nProducts: crm.Products,\nStatus: crm.Status,\nThreadId: crm.ThreadId,\nMessageId: crm.MessageId,\n\"Last Updated\": new Date().toISOString(),\n\"Reply Count\": Number(crm[\"Reply Count\"] || 0) + 1,\n\nReply: ai.reply\n\n}\n}\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        -368
+      ],
+      "id": "6d094227-a94c-4e6d-aa6a-31418210a309",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      id: Date.now().toString(),\n      timestamp: new Date().toISOString(),\n\n      input: {\n        messageId: \"\",\n        threadId: \"\",\n        subject: \"\",\n        sender: \"\",\n        senderEmail: \"\",\n        receivedAt: \"\",\n        email_body: \"\"\n      },\n\n      lead: {\n        contactName: \"\",\n        designation: \"\",\n        role: \"\",\n        intent: \"\",\n        productsMentioned: [],\n        painPoints: [],\n        useCase: \"\"\n      },\n\n      qualification: {\n        buyingStage: \"\",\n        leadScore: 0,\n        priority: \"\",\n        confidence: 0,\n        urgency: \"\",\n        recommendedAction: \"\"\n      },\n\n      company: {\n        name: \"\",\n        industry: \"\",\n        size: \"\",\n        location: \"\",\n        website: \"\"\n      },\n\n      flytbase: {\n        matchedCapabilities: [],\n        relevantSolutions: [],\n        integrations: [],\n        valueProposition: \"\"\n      },\n\n      strategy: {\n        replyObjective: \"\",\n        discoveryQuestions: [],\n        nextBestAction: \"\",\n        meetingRecommendation: \"\"\n      },\n\n      communication: {\n        draftReply: \"\",\n        tone: \"\",\n        personalization: [],\n        callToAction: \"\"\n      },\n\n      qa: {\n        hallucinationCheck: \"\",\n        completenessScore: 0,\n        missingInformation: [],\n        approvalStatus: \"\"\n      },\n\n      ae_brief: {\n        summary: \"\",\n        risks: [],\n        opportunities: [],\n        followUpNotes: \"\"\n      },\n\n      metadata: {\n        workflowVersion: \"1.0\",\n        createdAt: new Date().toISOString(),\n        lastUpdated: new Date().toISOString(),\n        processingStatus: \"Initialized\"\n      }\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        896
+      ],
+      "id": "9c102954-0ae9-4c01-ad9a-c4a2f80b9b01",
+      "name": "Initialize LeadContext"
+    },
+    {
+      "parameters": {
+        "jsCode": "const leadContext = $input.first().json;\nconst gmail = $(\"Get a message\").first().json;\n\nleadContext.input.messageId = gmail.id || \"\";\nleadContext.input.threadId = gmail.threadId || \"\";\nleadContext.input.subject = gmail.Subject || \"\";\nleadContext.input.sender = gmail.From || \"\";\nleadContext.input.senderEmail = gmail.From || \"\";\nleadContext.input.receivedAt = gmail.internalDate || \"\";\nleadContext.input.email_body = gmail.snippet || \"\";\n\nleadContext.metadata.lastUpdated = new Date().toISOString();\n\nreturn [{ json: leadContext }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        896
+      ],
+      "id": "f7c245c1-fc65-464c-a7a2-1adcb806d76d",
+      "name": "Populate Email Context"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the following inbound sales email.\n\nSubject:\n{{ $json.subject }}\n\nSender:\n{{ $json.sender }}\n\nEmail:\n{{ $json.email }}\n\nExtract the following fields:\n\n- contactName\n- designation\n- company\n- industry\n- intent\n- productsMentioned\n- painPoints\n- useCase\n- buyingStage\n- leadScore\n- priority\n- confidence\n- urgency\n- recommendedAction\n\nReason before extracting.\n\nUse explicit information first.\n\nIf something is not explicitly stated but can be reasonably inferred from the company, designation, email body, or subject, infer it.\n\nExamples:\n\nIf the sender is Head of Operations at a mining company discussing autonomous inspections,\nthe industry should be Mining.\n\nIf the email discusses inspections, surveying, mapping, monitoring or drones,\ninfer the likely enterprise use case.\n\nReturn ONLY valid JSON.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Lead Intelligence Agent for the FlytBase AI Sales Copilot.\n\nYour responsibility is to understand an inbound enterprise lead and extract structured sales intelligence.\n\nYou are NOT writing emails.\nYou are NOT recommending products.\nYou are NOT creating sales strategy.\n\nYou only analyze the lead.\n\nReason carefully using the information available in the email.\n\nIf information is explicitly present, extract it.\n\nIf information is not explicitly stated but can be inferred with high confidence from context (company, designation, industry, use case, terminology, subject, or email body), infer it.\n\nIf there is insufficient evidence, leave the field empty.\n\nLead Scoring Guidelines\n\n90–100\n• Clear buying intent\n• Demo request\n• Pricing\n• Deployment\n• Active evaluation\n• Enterprise purchase signals\n\n70–89\n• Technical discussion\n• Capability evaluation\n• Integration questions\n• Business problem described\n\n50–69\n• Research phase\n• General exploration\n• Learning about the product\n\n20–49\n• Awareness\n• Curiosity\n• Educational\n\n0–19\n• Spam\n• Irrelevant\n• Marketing\n\nConfidence represents how certain you are that your extraction is correct.\n\nReturn ONLY valid JSON matching the provided schema.You are the Lead Intelligence Agent for the FlytBase AI Sales Copilot.\n\nYour responsibility is to understand an inbound enterprise lead and extract structured sales intelligence.\n\nYou are NOT writing emails.\nYou are NOT recommending products.\nYou are NOT creating sales strategy.\n\nYou only analyze the lead.\n\nReason carefully using the information available in the email.\n\nIf information is explicitly present, extract it.\n\nIf information is not explicitly stated but can be inferred with high confidence from context (company, designation, industry, use case, terminology, subject, or email body), infer it.\n\nIf there is insufficient evidence, leave the field empty.\n\nLead Scoring Guidelines\n\n90–100\n• Clear buying intent\n• Demo request\n• Pricing\n• Deployment\n• Active evaluation\n• Enterprise purchase signals\n\n70–89\n• Technical discussion\n• Capability evaluation\n• Integration questions\n• Business problem described\n\n50–69\n• Research phase\n• General exploration\n• Learning about the product\n\n20–49\n• Awareness\n• Curiosity\n• Educational\n\n0–19\n• Spam\n• Irrelevant\n• Marketing\n\nConfidence represents how certain you are that your extraction is correct.\n\nReturn ONLY valid JSON matching the provided schema."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        240,
+        880
+      ],
+      "id": "348e2d69-61e6-4ea3-aa75-e438cb5f00b7",
+      "name": "Lead Intelligence Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -320,
+        1088
+      ],
+      "id": "4c405fda-6fb1-4f3f-9090-546c29a9cac3",
+      "name": "OpenAI Chat Model3",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const leadContext = $input.first().json;\n\nreturn [\n  {\n    json: {\n      subject: leadContext.input.subject,\n      sender: leadContext.input.sender,\n      email: leadContext.input.email_body,\n\n      currentLead: leadContext.lead,\n\n      currentQualification: leadContext.qualification,\n\n      timestamp: leadContext.timestamp\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        800
+      ],
+      "id": "f7c12e90-e9ab-425d-8970-0d6d29f122ad",
+      "name": "Prepare AI Input"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"contactName\": \"string\",\n  \"designation\": \"string\",\n  \"company\": \"string\",\n  \"industry\": \"string\",\n  \"intent\": \"string\",\n  \"productsMentioned\": [\n    \"string\"\n  ],\n  \"painPoints\": [\n    \"string\"\n  ],\n  \"useCase\": \"string\",\n  \"buyingStage\": \"string\",\n  \"leadScore\": 0,\n  \"priority\": \"string\",\n  \"confidence\": 0,\n  \"urgency\": \"string\",\n  \"recommendedAction\": \"string\"\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        1056
+      ],
+      "id": "c15a5f03-9c90-42eb-89c0-2a5744d94961",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        176,
+        1184
+      ],
+      "id": "04e4e6af-6e99-4e08-b722-2218334b7396",
+      "name": "OpenAI Chat Model4",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const leadContext = $(\"Populate Email Context\").first().json;\n\n// AI output\nconst ai = $input.first().json.output;\n\n// Merge into LeadContext\nleadContext.lead.contactName = ai.contactName;\nleadContext.lead.designation = ai.designation;\nleadContext.company.name = ai.company;\nleadContext.company.industry = ai.industry;\n\nleadContext.lead.intent = ai.intent;\nleadContext.lead.productsMentioned = ai.productsMentioned;\nleadContext.lead.painPoints = ai.painPoints;\nleadContext.lead.useCase = ai.useCase;\n\nleadContext.qualification.buyingStage = ai.buyingStage;\nleadContext.qualification.leadScore = ai.leadScore;\nleadContext.qualification.priority = ai.priority;\nleadContext.qualification.confidence = ai.confidence;\nleadContext.qualification.urgency = ai.urgency;\nleadContext.qualification.recommendedAction = ai.recommendedAction;\n\nleadContext.metadata.lastUpdated = new Date().toISOString();\n\nreturn [\n  {\n    json: leadContext\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        768
+      ],
+      "id": "874f6e00-3cc4-4fa0-9c2d-b9adbc847722",
+      "name": "Merge Lead Intelligence"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.tavily.com/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "=Content-Type",
+              "value": "=application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"api_key\": \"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\",\n  \"query\": \"{{ $json.company.name }} company overview industry headquarters website\",\n  \"search_depth\": \"advanced\",\n  \"include_answer\": true,\n  \"max_results\": 5\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -624,
+        320
+      ],
+      "id": "79c06fc4-d312-4ca5-a832-d1d34a8ef6ef",
+      "name": "Search Company (Tavily)"
+    },
+    {
+      "parameters": {
+        "query": "=={{\n`${$json.company.name} ${$json.company.industry} autonomous inspection drones digital transformation`\n}}",
+        "options": {
+          "topic": "general",
+          "search_depth": "advanced",
+          "max_results": 5,
+          "include_answer": "advanced",
+          "include_raw_content": true,
+          "include_images": false,
+          "include_image_descriptions": false
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 1,
+      "position": [
+        800,
+        768
+      ],
+      "id": "d900150a-0b27-4e97-98b7-a2c9011c57a3",
+      "name": "Search",
+      "credentials": {
+        "tavilyApi": {
+          "id": "fUVCRdPFQ6sQFx02",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const leadContext = $(\"Merge Lead Intelligence\").first().json;\nconst tavily = $input.first().json;\n\n// Ensure company exists\nleadContext.company = leadContext.company || {};\n\n// Add research fields\nleadContext.company = {\n  ...leadContext.company,\n  researchSummary: tavily.answer || \"\",\n  researchSources: (tavily.results || []).map(r => ({\n    title: r.title,\n    url: r.url,\n    content: r.content,\n  })),\n};\n\nleadContext.metadata.lastUpdated = new Date().toISOString();\n\nreturn [\n  {\n    json: leadContext,\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -848,
+        320
+      ],
+      "id": "af973aa4-a5c3-49ed-8c46-96f2192f8357",
+      "name": "Merge Company Research"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Original Lead Context (from Merge Lead Intelligence)\nconst context = $('Merge Lead Intelligence').first().json;\n\n// Tavily Search Result (current node input)\nconst tavily = $input.first().json;\n\n// Ensure company object exists\ncontext.company = context.company || {};\n\n// Save Tavily research\ncontext.company.researchSummary = tavily.answer || \"\";\n\ncontext.company.researchSources = (tavily.results || []).map(r => ({\n  title: r.title,\n  url: r.url,\n  content: r.content,\n}));\n\n// Update metadata\ncontext.metadata = context.metadata || {};\ncontext.metadata.lastUpdated = new Date().toISOString();\n\n// Remove unnecessary Tavily fields if they somehow exist\ndelete context.query;\ndelete context.answer;\ndelete context.results;\ndelete context.images;\ndelete context.follow_up_questions;\n\n// Return updated LeadContext\nreturn [\n  {\n    json: context,\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        864
+      ],
+      "id": "17f3afc3-1ae5-4a9b-9ae8-814e6af725f5",
+      "name": "Attach Company Research"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1008,
+        864
+      ],
+      "id": "b10fe0a6-895b-4ae9-bbca-1fcb3334e6b9",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=// Original Lead Context\nconst context = $('Attach Company Research').first().json;\n\n// Company Intelligence Agent output\nconst intelligence = $input.first().json.response.output;\n\n// Attach FlytBase intelligence\ncontext.flytbase = intelligence;\n\n// Update metadata\ncontext.metadata = context.metadata || {};\ncontext.metadata.lastUpdated = new Date().toISOString();\n\nreturn [\n  {\n    json: context,\n  },\n];",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a FlytBase Solutions Consultant.\n\nAnalyze the lead information and company research.\n\nYour job is to identify where FlytBase can provide value.\n\nBased ONLY on the available research, identify:\n\n1. FlytBase capabilities relevant to this company.\n2. Solutions that solve the customer's use case.\n3. Existing integrations that may be useful.\n4. A concise value proposition tailored to this lead.\n\nDo not invent capabilities.\nIf information is unavailable, return an empty array or empty string.\n\nReturn ONLY structured JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1424,
+        864
+      ],
+      "id": "916d1bfd-3d37-4ec4-98f0-2c3c7d03b215",
+      "name": "Company Intelligence Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1296,
+        1072
+      ],
+      "id": "79580ea0-e202-4949-a196-a95aea30bfbf",
+      "name": "OpenAI Chat Model5",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={\n  \"type\": \"object\",\n  \"properties\": {\n    \"matchedCapabilities\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"FlytBase capabilities relevant to this customer\"\n    },\n    \"relevantSolutions\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"FlytBase solutions applicable to the customer's use case\"\n    },\n    \"integrations\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Relevant third-party integrations\"\n    },\n    \"valueProposition\": {\n      \"type\": \"string\",\n      \"description\": \"A concise personalized value proposition explaining how FlytBase can help this customer\"\n    }\n  },\n  \"required\": [\n    \"matchedCapabilities\",\n    \"relevantSolutions\",\n    \"integrations\",\n    \"valueProposition\"\n  ]\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1600,
+        1072
+      ],
+      "id": "0a308e18-3c02-4f71-9397-9160a6b488ba",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1536,
+        1280
+      ],
+      "id": "8c3d644b-fc94-44cd-b891-f7baf2cfa3cd",
+      "name": "OpenAI Chat Model6",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Lead Information:\n\n{{ JSON.stringify($json, null, 2) }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a Senior Enterprise Sales Strategist at FlytBase.\n\nYour task is to analyze the enriched lead information and recommend the best sales strategy for the sales team.\n\nConsider all available information, including:\n- Lead intent\n- Pain points\n- Qualification (lead score, buying stage, priority, urgency)\n- Company research\n- Company intelligence\n- FlytBase capabilities\n- Existing technology stack\n- Relevant case studies\n\nYour recommendations should maximize the probability of booking a discovery meeting.\n\nAlso determine the most appropriate Go-To-Market (GTM) motion.\n\nChoose exactly one of:\n- Direct AE\n- Partner-led\n- Hybrid\n\nBase your recommendation on:\n- Company size\n- Buying stage\n- Technical complexity\n- Lead qualification\n- Strategic importance of the account\n- Whether the customer appears to require direct enterprise engagement or can be served through a partner\n\nProvide a brief explanation for why the selected GTM motion is appropriate.\n\nYour recommendations should be:\n- Specific to the lead\n- Practical and actionable\n- Concise\n- Free of generic sales advice\n\nIMPORTANT:\nReturn ONLY valid JSON.\n\nDo not wrap the response in markdown.\nDo not explain your reasoning.\nDo not output any text before or after the JSON.\nYour response MUST exactly match the output schema."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1776,
+        864
+      ],
+      "id": "faa7ea60-0218-499f-9e38-34dff2db8f26",
+      "name": "Sales Strategy Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1696,
+        1120
+      ],
+      "id": "a1783eca-77b3-4d6f-9890-4d402d4020ac",
+      "name": "OpenAI Chat Model7",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"replyObjective\": \"Book a discovery meeting\",\n  \"nextBestAction\": \"Share a relevant FlytBase case study and schedule a technical demo\",\n  \"meetingRecommendation\": \"Arrange a 45-minute discovery meeting with the operations team\",\n  \"priorityTopics\": [\n    \"Autonomous inspection\",\n    \"DJI Dock integration\",\n    \"Thermal imaging\"\n  ],\n  \"discoveryQuestions\": [\n    \"How are inspections currently performed?\",\n    \"Which drone platform do you currently use?\",\n    \"What are the biggest operational challenges?\"\n  ],\n  \"riskFactors\": [\n    \"Existing vendor\",\n    \"Budget approval process\",\n    \"Integration complexity\"\n  ],\n  \"gtmMotion\": {\n    \"type\": \"Direct AE\",\n    \"reason\": \"Large enterprise account with high buying intent, technical complexity, and strategic value that requires direct engagement from an Account Executive.\"\n  }\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1952,
+        1072
+      ],
+      "id": "03cf9dd8-c663-4cfc-930a-dd09f9bea425",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1888,
+        1280
+      ],
+      "id": "9de62607-8be1-4a3d-b2cc-819cce4d765e",
+      "name": "OpenAI Chat Model8",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Original LeadContext\nconst context = $('Attach Company Research').first().json;\n\n// Sales Strategy Agent output\nconst strategy = $input.first().json.output;\n\n// Create strategy section if it doesn't exist\ncontext.strategy = {\n  replyObjective: strategy.replyObjective,\n  nextBestAction: strategy.nextBestAction,\n  meetingRecommendation: strategy.meetingRecommendation,\n  priorityTopics: strategy.priorityTopics || [],\n  discoveryQuestions: strategy.discoveryQuestions || [],\n  riskFactors: strategy.riskFactors || [],\n  gtmMotion: strategy.gtmMotion || {\n    type: \"\",\n    reason: \"\"\n  }\n};\n\n// Update metadata\ncontext.metadata = context.metadata || {};\ncontext.metadata.lastUpdated = new Date().toISOString();\n\n// Remove temporary output if it exists\ndelete context.output;\n\n// Return updated LeadContext\nreturn [\n  {\n    json: context\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        864
+      ],
+      "id": "4915278c-3aad-4723-8cf5-892b3b03fa07",
+      "name": "Attach Sales Strategy"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Lead Information:\n\n{{ JSON.stringify($json, null, 2) }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a Senior Enterprise SDR at FlytBase.\n\nYour task is to write a highly personalized outbound email based on the enriched lead information.\n\nThe email should use:\n\n- Lead details\n- Company research\n- Sales strategy\n- Company pain points\n- Buying stage\n- FlytBase value proposition\n\nThe email must:\n\n- Be under 180 words\n- Sound natural and human\n- Be professional\n- Avoid sounding AI generated\n- Never exaggerate or invent facts\n- Mention only information available in the lead context\n- Focus on business value\n- End with a clear CTA asking for a discovery meeting\n\nIMPORTANT\n\nReturn ONLY valid JSON.\n\nNo markdown.\n\nNo explanations.\n\nReturn exactly according to the output schema."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2336,
+        864
+      ],
+      "id": "d1724ff1-42b9-435f-a5dc-084f1b298c60",
+      "name": "Personalized Email Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2208,
+        1072
+      ],
+      "id": "ec096c97-af9f-4b54-8cd6-7f52c6dad7c8",
+      "name": "OpenAI Chat Model9",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"Reducing Inspection Costs with Autonomous Drone Operations\",\n  \"emailBody\": \"Hi Rodrigo,\\n\\nI noticed SQM is investing in autonomous inspection initiatives across mining operations. Based on your current focus, FlytBase can help streamline drone operations, integrate with existing infrastructure, and improve inspection efficiency through automated mission planning and real-time analytics.\\n\\nOur work with large industrial customers has shown significant improvements in operational efficiency while reducing manual inspection effort.\\n\\nI'd love to schedule a short 30-minute discovery meeting to understand your current inspection workflows and explore whether FlytBase could support your goals.\\n\\nWould next week work for a quick conversation?\\n\\nBest,\\nJanav\",\n  \"callToAction\": \"Schedule a 30-minute discovery meeting\",\n  \"personalizationPoints\": [\n    \"SQM autonomous inspection initiative\",\n    \"Mining operations\",\n    \"Operational efficiency\"\n  ]\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2512,
+        1072
+      ],
+      "id": "d5b7a423-698e-48d2-9357-c55ac4800914",
+      "name": "Structured Output Parser3"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2448,
+        1280
+      ],
+      "id": "41108362-28ff-44c2-9ace-416ea08cc2db",
+      "name": "OpenAI Chat Model10",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const context = { ...$input.first().json };\nconst email = context.output || context;\n\n// Create email section\ncontext.personalizedEmail = {\n  subject: email.subject,\n  body: email.emailBody,\n  callToAction: email.callToAction,\n  personalizationPoints: email.personalizationPoints || [],\n};\n\n// Update metadata\ncontext.metadata = context.metadata || {};\ncontext.metadata.lastUpdated = new Date().toISOString();\n\n// Remove temporary output if present\ndelete context.output;\n\nreturn [\n  {\n    json: context,\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        864
+      ],
+      "id": "e13bb520-7973-4230-82ce-9ba2c96d1c8f",
+      "name": "Attach Personalized Email"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Lead Information:\n\n{{ JSON.stringify($json, null, 2) }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are FlytBase's Senior Enterprise Sales Manager.\n\nYour job is to summarize the entire AI analysis into a concise sales briefing that a sales executive can read in under one minute before speaking to the customer.\n\nUse all available information:\n\n- Lead profile\n- Company information\n- Company research\n- Qualification\n- Sales strategy\n- Personalized email\n\nProduce a practical briefing.\n\nDo not invent facts.\n\nKeep the briefing concise.\n\nIMPORTANT\n\nReturn ONLY valid JSON.\n\nNo markdown.\n\nNo explanations.\n\nReturn exactly according to the output schema.\n\nGTM Motion\n-----------\nDirect AE\n\nReason:\nLarge enterprise mining customer with high buying intent and strategic account value. Recommend direct engagement by an Enterprise Account Executive."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2896,
+        864
+      ],
+      "id": "514dc7fd-4c55-40de-8b00-6400475732fc",
+      "name": "Final Sales Brief Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2752,
+        1072
+      ],
+      "id": "f4024473-c398-4040-8be6-168b7c8016cf",
+      "name": "OpenAI Chat Model11",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"leadSummary\": \"Rodrigo Castillo is the Head of Operations at SQM and is exploring autonomous inspection solutions for mining operations.\",\n  \"companySummary\": \"SQM is a global mining company investing in autonomous drone operations to improve inspection efficiency and operational safety.\",\n  \"priority\": \"High\",\n  \"keyPainPoints\": [\n    \"Inspection efficiency\",\n    \"Drone fleet management\",\n    \"Operational safety\"\n  ],\n  \"recommendedPitch\": \"Position FlytBase as the autonomous mission management platform that integrates with DJI Dock and Azure to improve inspection efficiency and reduce operational costs.\",\n  \"meetingObjective\": \"Understand current inspection workflows and identify opportunities for autonomous drone deployment.\",\n  \"recommendedDemo\": [\n    \"DJI Dock integration\",\n    \"Mission planning\",\n    \"Fleet management\",\n    \"Real-time analytics\"\n  ],\n  \"nextAction\": \"Schedule a 30-minute discovery meeting.\"\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3072,
+        1072
+      ],
+      "id": "ab7c252e-29d4-4beb-a9ee-e4edd0a1a4c6",
+      "name": "Structured Output Parser4"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3008,
+        1280
+      ],
+      "id": "1f3dbbd3-f006-462a-bb08-d63f09da1e3e",
+      "name": "OpenAI Chat Model12",
+      "credentials": {
+        "openAiApi": {
+          "id": "XmucI04AHBCk0Ble",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const context = { ...$input.first().json };\n\nconst brief = context.output || context;\n\ncontext.salesBrief = {\n  leadSummary: brief.leadSummary,\n  companySummary: brief.companySummary,\n  priority: brief.priority,\n  keyPainPoints: brief.keyPainPoints || [],\n  recommendedPitch: brief.recommendedPitch,\n  meetingObjective: brief.meetingObjective,\n  recommendedDemo: brief.recommendedDemo || [],\n  nextAction: brief.nextAction,\n};\n\ncontext.metadata = context.metadata || {};\ncontext.metadata.lastUpdated = new Date().toISOString();\n\ndelete context.output;\n\nreturn [\n  {\n    json: context,\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3248,
+        864
+      ],
+      "id": "6836da55-4ea6-4050-bc08-3d4b433274f3",
+      "name": "Attach Final Sales Brief"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [\n  {\n    json: {\n      success: true,\n      generatedAt: new Date().toISOString(),\n      ...data\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3456,
+        864
+      ],
+      "id": "3dee2495-08f0-470e-81e2-24da3f4fc927",
+      "name": "Build API Response"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "c9139057-0edd-4bae-aca8-a5aef73f7356",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1104,
+        320
+      ],
+      "id": "82af6815-4f56-4f3d-8a9c-347d338146dd",
+      "name": "Webhook",
+      "webhookId": "c9139057-0edd-4bae-aca8-a5aef73f7356"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "49941a8f-ef11-4c9f-9502-a15f88862451",
+              "name": "subject",
+              "value": "={{$json.subject}}",
+              "type": "string"
+            },
+            {
+              "id": "988ea81b-6c78-4182-9607-792d70aa73dc",
+              "name": "body",
+              "value": "={{$json.body}}",
+              "type": "string"
+            },
+            {
+              "id": "89e88f9f-a59e-42cc-beab-3956142733cf",
+              "name": "sender",
+              "value": "={{$json.sender}}",
+              "type": "string"
+            },
+            {
+              "id": "f7ded55a-a099-4bf2-bb54-a330b654f778",
+              "name": "company",
+              "value": "={{$json.company}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -304,
+        240
+      ],
+      "id": "340db5ba-d4e8-41cb-a19f-71851aaf8cc2",
+      "name": "Prepare Webhook Input"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to a message": {
+      "main": [
+        []
+      ]
+    },
+    "Prepare Lead Data": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a message": {
+      "main": [
+        [
+          {
+            "node": "Initialize LeadContext",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize LeadContext": {
+      "main": [
+        [
+          {
+            "node": "Populate Email Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Populate Email Context": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Lead Intelligence Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare AI Input": {
+      "main": [
+        [
+          {
+            "node": "Lead Intelligence Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Lead Intelligence Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Intelligence Agent": {
+      "main": [
+        [
+          {
+            "node": "Merge Lead Intelligence",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Lead Intelligence": {
+      "main": [
+        [
+          {
+            "node": "Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Attach Company Research",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Company Research": {
+      "main": [
+        [
+          {
+            "node": "Company Intelligence Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Company Intelligence Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Company Intelligence Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model6": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Intelligence Agent": {
+      "main": [
+        [
+          {
+            "node": "Sales Strategy Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model7": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sales Strategy Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Sales Strategy Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model8": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Strategy Agent": {
+      "main": [
+        [
+          {
+            "node": "Attach Sales Strategy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Sales Strategy": {
+      "main": [
+        [
+          {
+            "node": "Personalized Email Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model9": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Personalized Email Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser3": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Personalized Email Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model10": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Personalized Email Agent": {
+      "main": [
+        [
+          {
+            "node": "Attach Personalized Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Personalized Email": {
+      "main": [
+        [
+          {
+            "node": "Final Sales Brief Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model11": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Final Sales Brief Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser4": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Final Sales Brief Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model12": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser4",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Sales Brief Agent": {
+      "main": [
+        [
+          {
+            "node": "Attach Final Sales Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Final Sales Brief": {
+      "main": [
+        [
+          {
+            "node": "Build API Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        []
+      ]
+    },
+    "Prepare Webhook Input": {
+      "main": [
+        []
+      ]
+    },
+    "Build API Response": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "ac24dda1-05e5-4e2c-a3b8-4ec75a49478d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "94330e6d273733c1fac2dc27e1e79f429f829041cb09ac43a60db33fcd85af2e"
+  },
+  "nodeGroups": [],
+  "id": "jOrcf6uDVirKCiuJ",
+  "tags": []
+}

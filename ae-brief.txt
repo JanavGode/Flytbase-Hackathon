@@ -1,0 +1,17 @@
+FLYTBASE AE BRIEF
+==================
+
+LEAD SUMMARY
+Sarah Chen, Director of Digital Operations, is the champion. She has budget influence and is actively driving the modernization mandate. CTO involvement signals executive air cover.
+
+COMPANY SUMMARY
+Regional utility, 12,000+ miles T&D, three-state footprint. Existing manual drone pilots — ready to scale to autonomous, multi-site operations with SAP EAM integration.
+
+RECOMMENDED PITCH
+Position FlytBase as the only autonomous drone operations platform proven at utility scale with native SAP EAM + GIS integration. Lead with the Energy Utility case study.
+
+RECOMMENDED DEMO
+Live BVLOS mission playback + SAP EAM work-order sync + multi-site fleet dashboard. 20 minutes of demo, 10 minutes of Q&A.
+
+NEXT ACTION
+Send personalized reply within 2 hours; book 30-min discovery with Sarah + CTO by end of week.
