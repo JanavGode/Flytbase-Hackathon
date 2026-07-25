@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlytBase AI Sales Copilot - Architecture</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f5f7fb;margin:0;padding:40px}
+.container{max-width:1100px;margin:auto;background:#fff;padding:30px;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.1)}
+h1{text-align:center;color:#1f4e79}
+.flow{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:30px}
+.node{background:#e8f1ff;border:2px solid #4a90e2;border-radius:10px;padding:14px 18px;font-weight:bold;min-width:180px;text-align:center}
+.arrow{font-size:28px;align-self:center;color:#4a90e2}
+footer{margin-top:30px;font-size:14px;color:#555}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>FlytBase AI Sales Copilot</h1>
+<h2>System Architecture / Flow</h2>
+
+<div class="flow">
+<div class="node">Inbound Gmail Lead</div><div class="arrow">→</div>
+<div class="node">Gmail Trigger</div><div class="arrow">→</div>
+<div class="node">Initialize Lead Context</div><div class="arrow">→</div>
+<div class="node">Populate Email Context</div><div class="arrow">→</div>
+<div class="node">Lead Intelligence Agent</div><div class="arrow">→</div>
+<div class="node">Merge Lead Intelligence</div><div class="arrow">→</div>
+<div class="node">Company Research</div><div class="arrow">→</div>
+<div class="node">Company Intelligence Agent</div><div class="arrow">→</div>
+<div class="node">Attach Company Intelligence</div><div class="arrow">→</div>
+<div class="node">Sales Strategy Agent</div><div class="arrow">→</div>
+<div class="node">Attach Sales Strategy</div><div class="arrow">→</div>
+<div class="node">Personalized Email Agent</div><div class="arrow">→</div>
+<div class="node">Attach Personalized Email</div><div class="arrow">→</div>
+<div class="node">Executive Sales Brief Agent</div><div class="arrow">→</div>
+<div class="node">Attach Final Sales Brief</div><div class="arrow">→</div>
+<div class="node">Build API Response</div><div class="arrow">→</div>
+<div class="node">Dashboard (Lovable)</div>
+</div>
+
+<footer>
+<h3>Technology Stack</h3>
+<ul>
+<li>Automation: n8n</li>
+<li>AI: OpenAI GPT</li>
+<li>Email: Gmail Trigger</li>
+<li>Frontend: Lovable</li>
+<li>Language: JavaScript / JSON</li>
+</ul>
+</footer>
+</div>
+</body>
+</html>
